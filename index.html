@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>九号 BLE 认证调试与 BFG 整合工作台</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">BLE Workbench</span>
+      <div>
+        <h1>九号 BLE 认证调试与 BFG 整合工作台</h1>
+        <p class="subtitle">纯本地 Web Bluetooth 通信 · Encryption2 认证 · BFG 标定 · 寄存器摸底 · 原始抓包</p>
+      </div>
+    </div>
+    <div class="status-cluster">
+      <span id="bleEnvBadge" class="badge">检测蓝牙环境…</span>
+      <span id="connBadge" class="badge badge-idle">未连接</span>
+      <button id="btnSelfTest" class="btn btn-sm" type="button">运行协议层自检</button>
+    </div>
+  </header>
+
+  <!-- 开源引用与安全声明条 -->
+  <section class="notice-banner">
+    <div class="notice-title">开源引用声明 (MIT License) &amp; 安全边界</div>
+    <p>
+      本工具整合自：
+      <a href="https://github.com/EVWD1337/NinebotDebug" target="_blank" rel="noreferrer">EVWD1337/NinebotDebug</a>（恶世，上游 Android 协议与 Encryption2）、
+      <a href="https://github.com/yangslhappy/NinebotDebug-web" target="_blank" rel="noreferrer">yangslhappy/NinebotDebug-web</a>（Web Bluetooth TypeScript 移植层）、
+      <a href="https://github.com/sunce66666666/Ninebot-BFG-Calibration" target="_blank" rel="noreferrer">sunce66666666/Ninebot-BFG-Calibration</a> 与
+      <a href="https://github.com/DongAier/Ninebot-BFG" target="_blank" rel="noreferrer">DongAier/Ninebot-BFG</a>。
+      全部通信均在本地浏览器与车辆之间完成；<strong>严禁跨车型混刷固件（STM32/GD32 半彩屏无 A/B 自动回滚兜底）。</strong>
+    </p>
+  </section>
+
+  <main class="grid-layout">
+    <!-- 左列：连接认证 + BFG 标定 -->
+    <div class="col">
+      <!-- 卡片 1：连接与 Encryption2 认证 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>1. 车辆连接与 Encryption2 认证</h2>
+          <label class="inline-check">
+            <input type="checkbox" id="chkAllBle" />
+            <span>显示全部蓝牙设备</span>
+          </label>
+        </div>
+
+        <div class="info-grid">
+          <div class="kv"><span>当前状态</span><strong id="txtStatus">等待连接</strong></div>
+          <div class="kv"><span>设备名称</span><strong id="txtDeviceName">—</strong></div>
+          <div class="kv"><span>车辆 SN</span><strong id="txtSerial">—</strong></div>
+          <div class="kv"><span>本地密钥</span><strong id="txtKeyStatus">未加载</strong></div>
+        </div>
+
+        <div id="snWarningBanner" class="warn-box" style="display:none;">
+          检测到 <code>N</code> 开头 SN 车辆：此类车辆部分车型固件对写入敏感，BFG 写入默认触发安全二次拦截。
+        </div>
+
+        <div class="btn-row">
+          <button id="btnConnect" class="btn btn-primary" type="button">连接车辆</button>
+          <button id="btnPair" class="btn" type="button" disabled>临时配对认证（需按车把确认键）</button>
+          <button id="btnLogin" class="btn" type="button" disabled>用已保存密钥认证</button>
+          <button id="btnDisconnect" class="btn btn-ghost" type="button" disabled>断开连接</button>
+          <button id="btnClearKey" class="btn btn-ghost" type="button">清除本机密钥</button>
+        </div>
+
+        <details class="sub-details">
+          <summary>配对流程说明（7 步 Encryption2 握手）</summary>
+          <ol class="steps-list">
+            <li>点击「连接车辆」，在浏览器蓝牙窗选中以车辆 SN 命名的九号设备（iOS 请用 Bluefy）。</li>
+            <li>连接后自动发送 <code>0x5B</code>（PRE_COMM）读取 14 位序列号与随机挑战参数。</li>
+            <li>首次使用点击「临时配对认证」，工具连发 3 次 <code>0x5D</code> 后发送 <code>0x5C</code> 密钥写入请求。</li>
+            <li>在 60 秒内按一下车把上的确认键，车辆确认后完成会话密钥建立。</li>
+            <li>密钥自动保存在当前浏览器的 <code>localStorage</code> 中，下次连接直接点「用已保存密钥认证」即可。</li>
+          </ol>
+        </details>
+      </section>
+
+      <!-- 卡片 2：BFG 计量模块电压与容量标定 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>2. BFG 计量模块电压与容量标定</h2>
+          <span class="tag">0x10 计量模块</span>
+        </div>
+
+        <div class="info-grid">
+          <div class="kv"><span>当前 Profile</span><strong id="bfgProfile">—</strong></div>
+          <div class="kv"><span>标称电压 / 容量</span><strong id="bfgVoltCap">—</strong></div>
+          <div class="kv"><span>电池 SOC / 寄存器容量</span><strong id="bfgSocCap">—</strong></div>
+          <div class="kv"><span>仪表 0x92 / 0x3D</span><strong id="bfgDisInfo">—</strong></div>
+        </div>
+
+        <div class="form-row">
+          <label>
+            <span>目标电压</span>
+            <select id="selBfgVoltage">
+              <option value="0">72V (Code 0)</option>
+              <option value="1">60V (Code 1)</option>
+              <option value="2">48V (Code 2)</option>
+            </select>
+          </label>
+          <label>
+            <span>目标容量档位 (0x0 ~ 0xF)</span>
+            <select id="selBfgIndex"></select>
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnReadBfg" class="btn btn-primary requires-auth" type="button" disabled>读取 BFG 状态</button>
+          <button id="btnWriteBfg" class="btn btn-warn requires-auth" type="button" disabled>写入选中档位 (含回读校验)</button>
+          <button id="btnExportBfg" class="btn" type="button">导出 JSON 备份</button>
+          <label class="btn file-btn">
+            从 JSON 恢复
+            <input type="file" id="fileImportBfg" accept=".json" hidden />
+          </label>
+        </div>
+      </section>
+
+      <!-- 卡片 3：高危扩展区 —— 本地 .bin 固件 IAP 刷写 -->
+      <section class="card card-danger">
+        <details id="flashDetails">
+          <summary class="danger-summary">3. 高危操作：本地 .bin 固件 IAP 刷写（默认锁定，谨慎展开）</summary>
+          <div class="danger-body">
+            <div class="danger-alert">
+              警告：九号 STM32/GD32 半彩小屏通常<strong>没有 A/B 分区自动回滚机制</strong>！跨车型混刷会导致黑屏变砖，必须使用 ST-Link 拆板强刷救砖。本工具<strong>不内置任何固件包</strong>，仅支持手动选择你已核对无误的本地 <code>.bin</code>。
+            </div>
+
+            <div class="form-row">
+              <label>
+                <span>目标板卡</span>
+                <select id="selFlashBoard">
+                  <option value="0x01">DIS 仪表板卡 (0x01)</option>
+                  <option value="0x23">TFT 全彩板卡 (0x23)</option>
+                </select>
+              </label>
+              <label>
+                <span>选择本地固件 (.bin)</span>
+                <input type="file" id="fileFirmware" accept=".bin" />
+              </label>
+            </div>
+
+            <div id="fwMetaBox" class="fw-meta">尚未选择本地固件文件。</div>
+
+            <label class="confirm-check">
+              <input type="checkbox" id="chkFlashConfirm" />
+              <span>我已核对车型、板卡号与固件完全匹配，并知晓刷写中断或版本不匹配存在变砖风险。</span>
+            </label>
+
+            <div class="progress-wrap" id="flashProgressWrap" style="display:none;">
+              <div class="progress-bar"><div id="flashProgressFill" style="width:0%"></div></div>
+              <span id="flashProgressText">0%</span>
+            </div>
+
+            <div class="btn-row">
+              <button id="btnFlashFirmware" class="btn btn-danger" type="button" disabled>开始 IAP 刷写</button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <!-- 右列：寄存器调试台 + 日志监视器 -->
+    <div class="col">
+      <!-- 卡片 4：寄存器调试台 & 手工 5A A5 发帧 -->
+      <section class="card">
+        <div class="card-head">
+          <h2>4. 寄存器调试台 &amp; 手工发帧 (M95C+ 摸底工具)</h2>
+          <span class="tag">只读推荐</span>
+        </div>
+
+        <div class="form-row three-col">
+          <label>
+            <span>目标模块</span>
+            <select id="selRegModule">
+              <option value="0x01">0x01 仪表 (DIS)</option>
+              <option value="0x10">0x10 电池计量 (BFG)</option>
+              <option value="0x23">0x23 彩屏 (TFT)</option>
+            </select>
+          </label>
+          <label>
+            <span>寄存器地址 (Hex)</span>
+            <input type="text" id="inRegAddr" value="0x3D" placeholder="如 0x10 / 0x3D" />
+          </label>
+          <label>
+            <span>读取长度 (B)</span>
+            <input type="number" id="inRegLen" value="2" min="1" max="32" />
+          </label>
+        </div>
+
+        <div class="btn-row">
+          <button id="btnReadReg" class="btn btn-primary requires-auth" type="button" disabled>读取指定寄存器</button>
+          <button id="btnProbeCommon" class="btn requires-auth" type="button" disabled>一键批量只读摸底</button>
+        </div>
+
+        <div id="regResultBox" class="reg-result">等待读取寄存器…</div>
+
+        <div class="divider"></div>
+
+        <label class="full-label">
+          <span>手工发送明文帧（自动用当前 Encryption2 会话加密下发，不含校验和头长度按协议自动封装或原样 5A A5 发送）</span>
+          <input type="text" id="inRawFrame" value="5A A5 01 3E 01 01 10 0E" placeholder="输入十六进制明文帧，如 5A A5 01 3E 01 01 3D 02" />
+        </label>
+        <div class="btn-row">
+          <button id="btnSendRaw" class="btn btn-warn requires-auth" type="button" disabled>发送明文帧</button>
+        </div>
+      </section>
+
+      <!-- 卡片 5：实时日志 & 原始 BLE 抓包监视器 -->
+      <section class="card log-card">
+        <div class="card-head">
+          <h2>5. 实时日志与原始 BLE 收发监视器</h2>
+          <label class="inline-check">
+            <input type="checkbox" id="chkCaptureRaw" checked />
+            <span>抓取原始 TX/RX</span>
+          </label>
+        </div>
+
+        <pre id="logView" class="log-view"></pre>
+
+        <div class="btn-row">
+          <button id="btnClearLog" class="btn btn-sm btn-ghost" type="button">清空日志</button>
+          <button id="btnExportLog" class="btn btn-sm" type="button">导出日志 .txt</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
