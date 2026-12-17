@@ -8,17 +8,19 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
-      <span class="brand-badge">BLE Workbench</span>
-      <div>
-        <h1>九号 BLE 认证调试与 BFG 整合工作台</h1>
-        <p class="subtitle">纯本地 Web Bluetooth 通信 · Encryption2 认证 · BFG 标定 · 寄存器摸底 · 原始抓包</p>
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">BLE Workbench</span>
+        <div>
+          <h1>九号 BLE 认证调试与 BFG 整合工作台</h1>
+          <p class="subtitle">纯本地 Web Bluetooth · Encryption2 认证 · BFG 标定 · 寄存器摸底</p>
+        </div>
       </div>
-    </div>
-    <div class="status-cluster">
-      <span id="bleEnvBadge" class="badge">检测蓝牙环境…</span>
-      <span id="connBadge" class="badge badge-idle">未连接</span>
-      <button id="btnSelfTest" class="btn btn-sm" type="button">运行协议层自检</button>
+      <div class="status-cluster">
+        <span id="bleEnvBadge" class="badge">检测蓝牙环境…</span>
+        <span id="connBadge" class="badge badge-idle">未连接</span>
+        <button id="btnSelfTest" class="btn btn-sm" type="button">运行协议层自检</button>
+      </div>
     </div>
   </header>
 
@@ -60,8 +62,8 @@
         </div>
 
         <div class="btn-row">
-          <button id="btnConnect" class="btn btn-primary" type="button">连接车辆</button>
-          <button id="btnPair" class="btn" type="button" disabled>临时配对认证（需按车把确认键）</button>
+          <button id="btnConnect" class="btn btn-primary btn-main" type="button">连接车辆</button>
+          <button id="btnPair" class="btn btn-main" type="button" disabled>临时配对认证（需按车把确认键）</button>
           <button id="btnLogin" class="btn" type="button" disabled>用已保存密钥认证</button>
           <button id="btnDisconnect" class="btn btn-ghost" type="button" disabled>断开连接</button>
           <button id="btnClearKey" class="btn btn-ghost" type="button">清除本机密钥</button>
@@ -109,8 +111,8 @@
         </div>
 
         <div class="btn-row">
-          <button id="btnReadBfg" class="btn btn-primary requires-auth" type="button" disabled>读取 BFG 状态</button>
-          <button id="btnWriteBfg" class="btn btn-warn requires-auth" type="button" disabled>写入选中档位 (含回读校验)</button>
+          <button id="btnReadBfg" class="btn btn-primary btn-main requires-auth" type="button" disabled>读取 BFG 状态</button>
+          <button id="btnWriteBfg" class="btn btn-warn btn-main requires-auth" type="button" disabled>写入选中档位 (含回读校验)</button>
           <button id="btnExportBfg" class="btn" type="button">导出 JSON 备份</button>
           <label class="btn file-btn">
             从 JSON 恢复
@@ -155,7 +157,7 @@
             </div>
 
             <div class="btn-row">
-              <button id="btnFlashFirmware" class="btn btn-danger" type="button" disabled>开始 IAP 刷写</button>
+              <button id="btnFlashFirmware" class="btn btn-danger btn-main" type="button" disabled>开始 IAP 刷写</button>
             </div>
           </div>
         </details>
@@ -191,8 +193,8 @@
         </div>
 
         <div class="btn-row">
-          <button id="btnReadReg" class="btn btn-primary requires-auth" type="button" disabled>读取指定寄存器</button>
-          <button id="btnProbeCommon" class="btn requires-auth" type="button" disabled>一键批量只读摸底</button>
+          <button id="btnReadReg" class="btn btn-primary btn-main requires-auth" type="button" disabled>读取指定寄存器</button>
+          <button id="btnProbeCommon" class="btn btn-main requires-auth" type="button" disabled>一键批量只读摸底</button>
         </div>
 
         <div id="regResultBox" class="reg-result">等待读取寄存器…</div>
