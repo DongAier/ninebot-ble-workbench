@@ -24,9 +24,9 @@ import { md5, sha256 } from './protocol/crypto.js';
 import { Encryption2 } from './protocol/encryption2.js';
 import { hex, toHex } from './protocol/bytes.js';
 
-// 常见九号车型蓝牙广播 SN 前缀列表（与 NinebotDebug-web 保持一致）
+// 常见九号车型蓝牙广播 SN 前缀列表（含实测 M95C+ MK2 前缀 2QDB）
 const NINEBOT_SN_PREFIXES = [
-  '2PDE', '2PDA', '0WDA', '2PDD', '2VDA',
+  '2QDB', '2PDE', '2PDA', '0WDA', '2PDD', '2VDA',
   '1RDA', '1RDF', 'N4DE', 'N4DI', '1PDB',
   '0KDK', '0MDA', '26DA', '36DB', '36DC',
   '3QDB', '4LDA', '4LDB', '2HDC'
@@ -338,10 +338,17 @@ async function handleProbeCommon() {
     { name: '仪表电压配置 (DIS 0x92)', mod: 0x01, idx: 0x92, len: 2 },
     { name: 'BFG Profile (BFG 0x00)', mod: 0x10, idx: 0x00, len: 1 },
     { name: 'BFG SOC (BFG 0x02)', mod: 0x10, idx: 0x02, len: 1 },
-    { name: 'BFG 容量 (BFG 0x1C)', mod: 0x10, idx: 0x1c, len: 2 }
+    { name: 'BFG 容量 (BFG 0x1C)', mod: 0x10, idx: 0x1c, len: 2 },
+    { name: '左侧彩屏版本/状态 (TFT 0x23:0x1A)', mod: 0x23, idx: 0x1a, len: 2 },
+    { name: '左侧彩屏信息 (TFT 0x23:0x10)', mod: 0x23, idx: 0x10, len: 14 }
   ];
   const lines = ['=== 开始只读摸底探测 ==='];
   for (const t of targets) {
+    if (!client.server || !client.server.connected || !client.authenticated) {
+      lines.push(`⚠ 连接已断开（通常因上一项寄存器超时无应答触发保护），跳过后续项。`);
+      $('regResultBox').textContent = lines.join('\n');
+      break;
+    }
     try {
       const data = await client.readRegister(t.mod, t.idx, t.len);
       lines.push(`✔ ${t.name}: ${decodeRegisterBytes(data)}`);
@@ -527,5 +534,5 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   refreshButtons();
-  appendLog('工作台初始化完成。可点击右上角「运行协议层自检」验证加密栈，或点击「连接车辆」连接实车。');
+  appendLog('工作台初始化完成（已支持 2QDB 等九号车型前缀筛选）。可点击「运行协议层自检」或「连接车辆」。');
 });

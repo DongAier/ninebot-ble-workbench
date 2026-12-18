@@ -127,15 +127,15 @@
           <summary class="danger-summary">3. 高危操作：本地 .bin 固件 IAP 刷写（默认锁定，谨慎展开）</summary>
           <div class="danger-body">
             <div class="danger-alert">
-              警告：九号 STM32/GD32 半彩小屏通常<strong>没有 A/B 分区自动回滚机制</strong>！跨车型混刷会导致黑屏变砖，必须使用 ST-Link 拆板强刷救砖。本工具<strong>不内置任何固件包</strong>，仅支持手动选择你已核对无误的本地 <code>.bin</code>。
+              警告：九号组合屏内为<strong>双独立板卡</strong>（右侧数字段码 = <code>DIS 0x01</code>；左侧 2.4 寸半彩屏 = <code>TFT 0x23</code>）。请严格核对：<strong>1.79 MB 级组合屏 TFT（Z019 / AB.07.22.00.0012）与 4 MB 级全彩大屏 TFT 严禁混刷，且严禁跨车型刷写 DIS (0x01)</strong>！本工具<strong>不内置任何固件包</strong>，仅支持手动选择你已核对无误的本地 <code>.bin</code>。
             </div>
 
             <div class="form-row">
               <label>
                 <span>目标板卡</span>
                 <select id="selFlashBoard">
-                  <option value="0x01">DIS 仪表板卡 (0x01)</option>
-                  <option value="0x23">TFT 全彩板卡 (0x23)</option>
+                  <option value="0x01">DIS 主仪表 / 右侧数字段码 (0x01)</option>
+                  <option value="0x23">TFT 彩屏 / 左侧 2.4 寸半彩屏或全彩大屏 (0x23)</option>
                 </select>
               </label>
               <label>
@@ -177,9 +177,9 @@
           <label>
             <span>目标模块</span>
             <select id="selRegModule">
-              <option value="0x01">0x01 仪表 (DIS)</option>
+              <option value="0x01">0x01 DIS 主仪表 / 右侧段码</option>
               <option value="0x10">0x10 电池计量 (BFG)</option>
-              <option value="0x23">0x23 彩屏 (TFT)</option>
+              <option value="0x23">0x23 TFT 彩屏 / 左侧小彩屏</option>
             </select>
           </label>
           <label>
